@@ -1,0 +1,4 @@
+* text=auto
+*.onnx binary
+*.data binary
+src/vendor/** -text

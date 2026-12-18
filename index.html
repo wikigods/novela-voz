@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; font-src 'self' data:; connect-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Convierte capítulos de novela en audio y vídeo con voz en español, dentro de tu navegador.">
+  <meta name="theme-color" content="#101a24">
+  <title>Novela en voz</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <header class="nv-top">
+    <button class="btn btn-quiet d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#biblioteca" aria-controls="biblioteca" aria-label="Abrir biblioteca"><i class="bi bi-list"></i></button>
+    <span class="nv-brand">Novela en voz</span>
+    <div class="nv-voice" id="voz" role="status"><span class="nv-dot"></span><span id="voz-texto">Preparando la voz…</span><div class="progress" id="voz-barra" hidden><div class="progress-bar"></div></div></div>
+    <button class="btn btn-quiet" type="button" id="tema" aria-label="Cambiar entre tema claro y oscuro"><i class="bi bi-circle-half"></i></button>
+  </header>
+
+  <div class="nv-shell">
+    <aside class="offcanvas-lg offcanvas-start nv-library" tabindex="-1" id="biblioteca" aria-labelledby="bib-t">
+      <div class="offcanvas-header d-lg-none"><h2 class="offcanvas-title fs-5">Biblioteca</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#biblioteca" aria-label="Cerrar"></button></div>
+      <div class="offcanvas-body d-flex flex-column">
+        <button class="btn btn-primary w-100" type="button" id="nuevo"><i class="bi bi-plus-lg"></i> Añadir texto</button>
+        <h2 class="visually-hidden" id="bib-t">Biblioteca</h2>
+        <nav id="lista" class="nv-list" aria-label="Capítulos"></nav>
+        <div class="nv-storage"><span id="espacio"></span><button class="btn btn-link btn-sm p-0" type="button" id="liberar">Liberar audio guardado</button></div>
+      </div>
+    </aside>
+
+    <main class="nv-main">
+      <section id="vacio" class="nv-empty" hidden>
+        <h1>Pega un capítulo y escúchalo</h1>
+        <p>La voz en español mexicano ya viene incluida. Todo se procesa en tu equipo: tu texto y tus imágenes no se suben a ningún sitio.</p>
+        <button class="btn btn-primary btn-lg" type="button" id="nuevo2"><i class="bi bi-plus-lg"></i> Añadir texto</button>
+      </section>
+
+      <div id="sala" hidden>
+        <div class="nv-player"><div id="reproductor" class="video-js" tabindex="0"></div></div>
+        <div class="nv-heading">
+          <div class="min-w-0"><h1 id="titulo"></h1><p id="novela"></p></div>
+          <div class="d-flex gap-1 flex-shrink-0">
+            <button class="btn btn-quiet" type="button" id="editar"><i class="bi bi-pencil"></i> Editar</button>
+            <button class="btn btn-quiet" type="button" id="borrar" aria-label="Eliminar capítulo"><i class="bi bi-trash3"></i></button>
+          </div>
+        </div>
+        <div class="nv-readbar">
+          <span>Toca una frase para escuchar desde ahí</span>
+          <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="seguir" checked><label class="form-check-label" for="seguir">Seguir la lectura</label></div>
+        </div>
+        <article id="lectura" class="nv-read" lang="es" tabindex="0" aria-label="Texto del capítulo"></article>
+      </div>
+    </main>
+
+    <aside class="nv-tools" id="ajustes" hidden aria-label="Ajustes y descarga">
+      <section class="nv-panel">
+        <h2>Descargar</h2>
+        <button class="btn btn-primary w-100 mb-2" type="button" data-descarga="mp3"><i class="bi bi-music-note-beamed"></i> Descargar MP3</button>
+        <button class="btn btn-outline-primary w-100" type="button" data-descarga="mp4"><i class="bi bi-film"></i> Descargar MP4</button>
+        <div class="row g-2 mt-1">
+          <div class="col"><label class="form-label" for="calidad">Calidad de vídeo</label><select class="form-select form-select-sm" id="calidad"><option value="1080">1080p</option><option value="1440">1440p (2K)</option><option value="2160">2160p (4K)</option></select></div>
+          <div class="col"><label class="form-label" for="fps">Fluidez</label><select class="form-select form-select-sm" id="fps"><option value="0">Automática</option><option value="24">24 fps</option><option value="30">30 fps</option></select></div>
+        </div>
+        <div id="tarea" class="nv-job" hidden>
+          <div class="d-flex justify-content-between align-items-baseline"><span id="tarea-texto" role="status"></span><span id="tarea-pct"></span></div>
+          <div class="progress"><div class="progress-bar" id="tarea-barra"></div></div>
+          <div class="d-flex justify-content-between align-items-center"><small id="tarea-resto"></small><button class="btn btn-link btn-sm p-0" type="button" id="cancelar">Cancelar</button></div>
+        </div>
+      </section>
+
+      <section class="nv-panel">
+        <h2>Imágenes</h2>
+        <div id="imagenes" class="nv-thumbs"></div>
+        <label class="btn btn-outline-secondary btn-sm w-100" for="img-archivo"><i class="bi bi-image"></i> Añadir imágenes</label>
+        <input class="visually-hidden" type="file" id="img-archivo" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" multiple>
+        <div class="row g-2 mt-1">
+          <div class="col"><label class="form-label" for="cada">Cambiar cada</label><select class="form-select form-select-sm" id="cada"><option value="0">Repartir</option><option value="10">10 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="180">3 minutos</option></select></div>
+          <div class="col"><label class="form-label" for="encaje">Encaje</label><select class="form-select form-select-sm" id="encaje"><option value="cover">Llenar</option><option value="contain">Completa</option></select></div>
+        </div>
+      </section>
+
+      <section class="nv-panel">
+        <div class="d-flex justify-content-between align-items-center"><h2>Subtítulos</h2><div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="sub-ver" aria-label="Mostrar subtítulos"></div></div>
+        <label class="form-label" for="sub-tam">Tamaño <output></output></label><input class="form-range" type="range" id="sub-tam" min="60" max="180" step="5">
+        <label class="form-label" for="sub-fondo">Opacidad del fondo <output></output></label><input class="form-range" type="range" id="sub-fondo" min="0" max="100" step="5">
+        <label class="form-label" for="sub-pos">Posición</label><select class="form-select form-select-sm" id="sub-pos"><option value="bottom">Abajo</option><option value="middle">Centro</option><option value="top">Arriba</option></select>
+        <div class="form-check mt-2 mb-0"><input class="form-check-input" type="checkbox" id="sub-palabra"><label class="form-check-label" for="sub-palabra">Resaltar la palabra que suena</label></div>
+      </section>
+
+      <section class="nv-panel">
+        <h2>Marca de agua</h2>
+        <label class="form-label" for="wm-texto">Texto</label><input class="form-control form-control-sm" id="wm-texto" maxlength="80" placeholder="Tu nombre o canal" autocomplete="off">
+        <div class="d-flex gap-2 mt-2"><label class="btn btn-outline-secondary btn-sm flex-fill" for="wm-archivo"><i class="bi bi-badge-tm"></i> <span id="wm-estado">Usar un logo</span></label><button class="btn btn-outline-secondary btn-sm" type="button" id="wm-quitar" hidden>Quitar logo</button></div>
+        <input class="visually-hidden" type="file" id="wm-archivo" accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
+        <div class="nv-wm">
+          <div><span class="form-label d-block" id="wm-pos-t">Posición</span><div class="nv-pos" id="wm-pos" role="group" aria-labelledby="wm-pos-t"></div></div>
+          <div class="flex-fill">
+            <label class="form-label" for="wm-op">Opacidad <output></output></label><input class="form-range" type="range" id="wm-op" min="5" max="100" step="5">
+            <label class="form-label" for="wm-tam">Tamaño <output></output></label><input class="form-range" type="range" id="wm-tam" min="50" max="300" step="10">
+          </div>
+        </div>
+        <label class="form-label" for="wm-x">Ajuste horizontal <output></output></label><input class="form-range" type="range" id="wm-x" min="0" max="100">
+        <label class="form-label" for="wm-y">Ajuste vertical <output></output></label><input class="form-range" type="range" id="wm-y" min="0" max="100">
+      </section>
+    </aside>
+  </div>
+
+  <div class="modal fade" id="editor" tabindex="-1" aria-labelledby="editor-t" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-md-down">
+      <div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title fs-5" id="editor-t">Añadir texto</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+        <div class="modal-body">
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6"><label class="form-label" for="ed-novela">Novela</label><input class="form-control" id="ed-novela" maxlength="120" list="novelas" autocomplete="off" placeholder="Mi novela"><datalist id="novelas"></datalist></div>
+            <div class="col-sm-6"><label class="form-label" for="ed-titulo">Título del capítulo</label><input class="form-control" id="ed-titulo" maxlength="120" autocomplete="off" placeholder="Capítulo 1"></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-end"><label class="form-label" for="ed-texto">Texto</label><label class="btn btn-link btn-sm p-0 mb-2" for="ed-archivo" id="ed-abrir"><i class="bi bi-file-earmark-text"></i> Abrir archivos .txt</label></div>
+          <input class="visually-hidden" type="file" id="ed-archivo" accept=".txt,.md,text/plain" multiple>
+          <textarea class="form-control nv-paste" id="ed-texto" rows="14" spellcheck="false" placeholder="Pega aquí el capítulo, o la novela entera"></textarea>
+          <p class="nv-count" id="ed-cuenta" role="status"></p>
+          <div class="form-check" id="ed-sep-caja" hidden><input class="form-check-input" type="checkbox" id="ed-separar" checked><label class="form-check-label" for="ed-separar" id="ed-sep-texto"></label></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancelar</button><button type="button" class="btn btn-primary" id="ed-guardar">Guardar y escuchar</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="confirmar" tabindex="-1" aria-labelledby="conf-t" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="conf-t"></h2></div>
+      <div class="modal-body" id="conf-texto"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancelar</button><button type="button" class="btn btn-danger" id="conf-si"></button></div>
+    </div></div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3"><div class="toast" id="aviso" role="alert" aria-live="assertive" aria-atomic="true"><div class="d-flex"><div class="toast-body" id="aviso-texto"></div><button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button></div></div></div>
+  <noscript>Esta página necesita JavaScript para generar la voz en tu equipo.</noscript>
+</body>
+</html>

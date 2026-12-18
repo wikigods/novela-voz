@@ -1,0 +1,27 @@
+{
+  "name": "novela-voz",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
+    "@mediabunny/aac-encoder": "^1.66.8",
+    "@mediabunny/mp3-encoder": "^1.66.8",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
+    "mediabunny": "^1.66.8",
+    "onnxruntime-web": "^1.31.1",
+    "video.js": "^8.24.2"
+  },
+  "devDependencies": {
+    "@types/bootstrap": "^5.2.11",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
